@@ -1,6 +1,6 @@
 # IT2025C Week 11 - Week 10's app, ready to go online: a landing page you make yours, and the key in .env.
-# Run:    py app.py then open http://127.0.0.1:5001
-# Needs:  py -m pip install -r requirements.txt
+# Run:    python3 app.py      then open http://127.0.0.1:5001
+# Needs:  python3 -m pip install -r requirements.txt
 # The whole app is in this one file. Your pictures go in the public/ folder.
 
 import io
@@ -76,6 +76,11 @@ def start():
     return render_template_string(INDEX_PAGE)              # the form (it was at / in Week 10)
 
 
+@app.route("/about")
+def about():
+    return render_template_string(ABOUT_PAGE)            # Lab 12 bonus: the About page
+
+
 @app.route("/health")
 def health():
     return jsonify({"status": "ok", "message": "Week 11 app is running."})
@@ -97,33 +102,43 @@ def ask():
 
 # ---------- 5. The pages: how they look (STYLE) and what they say ----------
 # Change STYLE or a page, save, and refresh the browser.
-# Asking BearcatGPT for help? Paste this part. Your key is in .env, not here.
 
 STYLE = """
 /* Make it yours: change these values first. */
 :root {
   --brand: #1f4e9c;      /* your project's color: header, buttons, links */
-  --page: #f4f5f7;       /* the page background */
-  --text: #1f2933;       /* normal text */
-  --muted: #6b7280;      /* small, less important text */
+  --accent: #f2a900;     /* gold highlight: numbers, the second button's border */
+  --page: #f4f7fc;       /* the page background */
+  --text: #1b2a4a;       /* normal text */
+  --muted: #5f6b7d;      /* small, less important text */
+  --soft: #e6eefa;       /* light blue boxes */
 }
 
 /* One readable column in the middle of the page */
 body {
-  font-family: Arial, sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   color: var(--text);
   background: var(--page);
-  max-width: 760px;
+  max-width: 960px;
   margin: 0 auto;
-  padding: 0 16px 40px;
-  line-height: 1.5;
+  padding: 0 20px 40px;
+  line-height: 1.55;
 }
 
 /* A bar at the top of every page */
-.nav { display: flex; gap: 16px; padding: 12px 0; font-weight: bold; }
+.nav { display: flex; flex-wrap: wrap; gap: 18px; padding: 14px 0; font-weight: bold; }
 .nav a { color: var(--brand); text-decoration: none; }
+.nav a:hover { text-decoration: underline; }
 
-/* The header: the biggest thing on the page says what the app is */
+/* The landing page's white top bar: app name on the left, links on the right */
+.topbar {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  background: white; border-radius: 0 0 14px 14px; padding: 0 22px; margin-bottom: 28px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+.brand-name { font-weight: 800; font-size: 18px; color: var(--brand); }
+
+/* The header on /start and the answer page: the biggest thing on the page says what the app is */
 .header {
   background: var(--brand);
   color: white;
@@ -134,8 +149,14 @@ body {
 .header h1 { margin: 0 0 4px; }
 .header p { margin: 0; }
 
-/* The picture on the landing page */
-.hero { width: 100%; border-radius: 12px; margin-bottom: 24px; display: block; }
+/* The landing page hero: words and buttons on the left, the picture on the right */
+.hero-wrap { display: flex; gap: 28px; align-items: center; margin-bottom: 36px; }
+.hero-text { flex: 1; }
+.hero-text h1 { font-size: 40px; line-height: 1.15; margin: 0 0 12px; color: var(--brand); }
+.hero-text p { font-size: 19px; margin: 0 0 8px; }
+.hero-wrap .hero { flex: 1; min-width: 0; margin-bottom: 0; }
+.hero { width: 100%; border-radius: 14px; margin-bottom: 24px; display: block; box-shadow: 0 6px 18px rgba(31, 78, 156, 0.18); }
+.hero-buttons { display: flex; gap: 12px; flex-wrap: wrap; }
 
 /* Cards: a white box groups things that belong together */
 .card {
@@ -145,8 +166,24 @@ body {
   margin-bottom: 24px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
 }
+.section-title { font-size: 26px; margin: 8px 0 14px; }
+.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 36px; }
+.feature { margin-bottom: 0; border-top: 5px solid var(--brand); }
+.feature h3 { margin: 0 0 6px; }
+.feature p { margin: 0; }
+
+/* Three numbered steps */
 .steps { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0; }
 .step { flex: 1; min-width: 160px; background: var(--page); border-radius: 10px; padding: 12px 14px; }
+.num {
+  display: inline-block; width: 34px; height: 34px; line-height: 34px; text-align: center;
+  border-radius: 50%; background: var(--accent); color: var(--text); font-weight: 800; margin-bottom: 8px;
+}
+
+/* What a new user should know */
+.limits { background: var(--soft); border-left: 6px solid var(--accent); }
+.limits ul { margin: 8px 0 0; padding-left: 20px; }
+
 label { display: block; font-weight: bold; margin: 12px 0 6px; }
 input, textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; }
 button, .button {
@@ -160,9 +197,23 @@ button, .button {
   font: inherit;
   font-weight: bold;
   text-decoration: none;
+  text-align: center;
+  box-sizing: border-box;
 }
+.button-outline { background: white; color: var(--brand); border: 2px solid var(--accent); }
 .answer { font-size: 18px; white-space: pre-wrap; border-left: 6px solid var(--brand); }
 .note { color: var(--muted); font-size: 14px; }
+.footer { border-top: 1px solid #d3deef; margin-top: 32px; padding-top: 14px; }
+
+/* On a phone (720 pixels or less): one column, buttons as wide as the screen */
+@media (max-width: 720px) {
+  .hero-wrap { flex-direction: column; }
+  .hero-text h1 { font-size: 32px; }
+  .features { grid-template-columns: 1fr; }
+  .steps { flex-direction: column; }
+  .hero-buttons { flex-direction: column; gap: 0; }
+  button, .button { display: block; width: 100%; }
+}
 """
 
 # The landing page: what the app is, who it is for, and one button to start. Make every line yours.
@@ -175,25 +226,61 @@ LANDING_PAGE = """<!doctype html>
     <style>""" + STYLE + """</style>
   </head>
   <body>
-    <nav class="nav"><a href="/">Home</a><a href="/start">Ask a question</a></nav>
-    <header class="header">
-      <h1>Student Assignment Helper</h1>
-      <p>Turn an assignment sheet into clear requirements, a checklist, and a place to start.</p>
-    </header>
-    <img class="hero" src="/assignment-helper.png" alt="An assignment sheet turning into a checklist with two items checked off">
-    <div class="card">
-      <h2>Who it is for</h2>
-      <p>College students who want to understand an assignment quickly: its main requirements, a checklist of what to finish, and which part to start first.</p>
-      <h2>How it works</h2>
+    <div class="topbar">
+      <span class="brand-name">&#128218; Student Assignment Helper</span>
+      <nav class="nav"><a href="/">Home</a><a href="/start">Ask a question</a><a href="/about">About</a></nav>
+    </div>
+
+    <section class="hero-wrap">
+      <div class="hero-text">
+        <h1>Student Assignment Helper</h1>
+        <p>Turn an assignment sheet into clear requirements, a checklist, and a place to start.</p>
+        <p class="note">For college students who want to understand an assignment quickly.</p>
+        <div class="hero-buttons">
+          <a class="button" href="/start">Start with your file</a>
+          <a class="button button-outline" href="#how">See how it works</a>
+        </div>
+      </div>
+      <img class="hero" src="/assignment-helper.png" alt="An assignment sheet turning into a checklist with two items checked off">
+    </section>
+
+    <h2 class="section-title">Three questions it is built for</h2>
+    <div class="features">
+      <div class="card feature">
+        <h3>Main requirements</h3>
+        <p>&ldquo;What are the main requirements of this assignment?&rdquo; Get the must-dos from your sheet in plain sentences.</p>
+      </div>
+      <div class="card feature">
+        <h3>A checklist</h3>
+        <p>&ldquo;Can you make a checklist of everything I need to complete?&rdquo; Turn long instructions into short items.</p>
+      </div>
+      <div class="card feature">
+        <h3>Where to start</h3>
+        <p>&ldquo;Which parts should I focus on first?&rdquo; Get a suggested order. It is a suggestion, so compare it with your due dates.</p>
+      </div>
+    </div>
+
+    <div class="card" id="how">
+      <h2 class="section-title">How it works</h2>
       <div class="steps">
-        <div class="step"><strong>1. Upload</strong><br>Your assignment sheet, class notes, or a screenshot of your course page: PDF, Word, text, or a picture.</div>
-        <div class="step"><strong>2. Ask</strong><br>Try &ldquo;What are the main requirements?&rdquo; or &ldquo;Make me a checklist.&rdquo;</div>
-        <div class="step"><strong>3. Read</strong><br>An organized answer based on your file. Check it against the file before you rely on it.</div>
+        <div class="step"><span class="num">1</span><br><strong>Upload</strong><br>Your assignment sheet, class notes, or a screenshot of your course page: PDF, Word, text, or a picture.</div>
+        <div class="step"><span class="num">2</span><br><strong>Ask</strong><br>One question, in plain words.</div>
+        <div class="step"><span class="num">3</span><br><strong>Check</strong><br>Read the answer, then find it in your file before you rely on it.</div>
       </div>
       <a class="button" href="/start">Start</a>
     </div>
+
+    <div class="card limits">
+      <h2 class="section-title">Good to know</h2>
+      <ul>
+        <li>It reads only the files you upload with your question. It does not see your course page, your grades, or anything else.</li>
+        <li>Answers can be wrong or leave things out. Always check them against your file.</li>
+        <li>A scanned PDF holds no text. Upload a screenshot of the page instead.</li>
+      </ul>
+    </div>
+
     <p class="note">Use fictional or public school files only. Never upload passwords, student ID numbers, or financial or medical information.</p>
-    <footer class="note" style="border-top: 1px solid #d8e2f3; margin-top: 32px; padding-top: 12px;">Student Assignment Helper &middot; IT2025C final project &middot; Always check an answer against your own file.</footer>
+    <footer class="note footer">Student Assignment Helper &middot; IT2025C final project &middot; Always check an answer against your own file.</footer>
   </body>
 </html>"""
 
@@ -207,7 +294,7 @@ INDEX_PAGE = """<!doctype html>
     <style>""" + STYLE + """</style>
   </head>
   <body>
-    <nav class="nav"><a href="/">Home</a><a href="/start">Ask a question</a></nav>
+    <nav class="nav"><a href="/">Home</a><a href="/start">Ask a question</a><a href="/about">About</a></nav>
     <header class="header">
       <h1>Student Assignment Helper</h1>
       <p>Upload your assignment sheet, notes, or a screenshot, and ask one question about it.</p>
@@ -234,13 +321,45 @@ RESULT_PAGE = """<!doctype html>
     <style>""" + STYLE + """</style>
   </head>
   <body>
-    <nav class="nav"><a href="/">Home</a><a href="/start">Ask a question</a></nav>
+    <nav class="nav"><a href="/">Home</a><a href="/start">Ask a question</a><a href="/about">About</a></nav>
     <header class="header">
       <h1>Answer</h1>
       <p><strong>Files:</strong> {{ files|join(", ") }} &middot; <strong>Question:</strong> {{ prompt }}</p>
     </header>
     <div class="card answer">{{ answer }}</div>
     <a class="button" href="/start">Ask another question</a>
+  </body>
+</html>"""
+
+# The About page (Lab 12 bonus): what the app is, what it uses, and what it cannot do.
+ABOUT_PAGE = """<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>About - Student Assignment Helper</title>
+    <style>""" + STYLE + """</style>
+  </head>
+  <body>
+    <nav class="nav"><a href="/">Home</a><a href="/start">Ask a question</a><a href="/about">About</a></nav>
+    <header class="header">
+      <h1>About the Student Assignment Helper</h1>
+      <p>A class project for IT2025C that helps college students understand their assignments.</p>
+    </header>
+    <div class="card">
+      <h2>What it is</h2>
+      <p>You upload an assignment sheet, class notes, or a screenshot, and ask one question. The app sends your file and your question to GPT-5.4 and shows the answer.</p>
+      <h2>What it uses</h2>
+      <p>A small Flask app in Python. It reads .txt, .csv, .md, .pdf, and .docx files, plus .png and .jpg pictures, and it runs online on Vercel.</p>
+      <h2>What it cannot do</h2>
+      <ul>
+        <li>It only knows what is in the files you upload with that question. It does not remember earlier questions or files.</li>
+        <li>It cannot see your course page, grades, or due dates that are not in your file.</li>
+        <li>Its answers can be wrong or leave things out, so check every answer against your file.</li>
+        <li>It cannot read a scanned PDF (no text inside), and an upload over 4.5 MB is too large for the live app.</li>
+      </ul>
+    </div>
+    <p class="note">Use fictional or public school files only. Never upload passwords, student ID numbers, or financial or medical information.</p>
   </body>
 </html>"""
 
@@ -265,22 +384,3 @@ def sort_uploads(uploads):
 
 if __name__ == "__main__":
     app.run(debug=True, port=5001)   # 5001, not 5000: on a Mac, AirPlay already uses 5000
-
-
-# ---------- 7. Notes ----------
-# The key: copy .env.example to .env (Windows: copy .env.example .env), then put your key after BEARCAT_KEY=
-#   .gitignore keeps .env out of Git and GitHub. Check with: git status
-#
-# Make it yours, on the landing page:
-#   --brand in STYLE (your color), the <title> and <h1> (your app's name), the sentence under it,
-#   the picture (put yours in public/ and change src="/hero.png"), "Who it is for", and the three steps.
-#
-# Stuck?
-#   No module named ...          -> python3 -m pip install -r requirements.txt
-#   No key found                 -> .env missing, still the placeholder, or not named BEARCAT_KEY; fix it, then Control+C and run python3 app.py again
-#   The API said no (413, 500, or 504) -> your files are too long for one question: try one shorter file
-#   The picture does not show    -> is it in public/? Does src="/your-file.png" match the name exactly, capitals too?
-#   Address already in use       -> another app (Week 10?) is still running: press Control+C in its terminal
-#   Page looks the same after a change -> save app.py; Flask restarts by itself; then Cmd+Shift+R (Windows: Ctrl+F5)
-#   413 or FUNCTION_PAYLOAD_TOO_LARGE on your live link -> the upload is over 4.5 MB: use a screenshot or a smaller picture
-#   Windows: use py instead of python3.
