@@ -1,8 +1,3 @@
-# IT2025C Week 11 - Week 10's app, ready to go online: a landing page you make yours, and the key in .env.
-# Run:    python3 app.py      then open http://127.0.0.1:5001
-# Needs:  python3 -m pip install -r requirements.txt
-# The whole app is in this one file. Your pictures go in the public/ folder.
-
 import io
 import os
 import requests
@@ -102,6 +97,7 @@ def ask():
 
 # ---------- 5. The pages: how they look (STYLE) and what they say ----------
 # Change STYLE or a page, save, and refresh the browser.
+# Asking BearcatGPT for help? Paste this part. Your key is in .env, not here.
 
 STYLE = """
 /* Make it yours: change these values first. */
@@ -279,7 +275,7 @@ LANDING_PAGE = """<!doctype html>
       </ul>
     </div>
 
-    <p class="note">Use fictional or public school files only. Never upload passwords, student ID numbers, or financial or medical information.</p>
+    <p class="note"><strong>Privacy &amp; limits.</strong> Do not upload anything private: no real names, emails, phone numbers, student IDs, passwords, grades, or financial or medical information. Use fictional or public school files only. When you click Ask, your file and your question are sent to GPT-5.4 through BearcatGPT to get the answer. Answers can be wrong or leave things out, so check every answer against your file before you rely on it.</p>
     <footer class="note footer">Student Assignment Helper &middot; IT2025C final project &middot; Always check an answer against your own file.</footer>
   </body>
 </html>"""
