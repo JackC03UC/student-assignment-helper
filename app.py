@@ -302,9 +302,19 @@ button, .button {
 .answer-line { margin: 0 0 8px; }
 .answer-list { margin: 0; padding-left: 22px; }
 .answer-list li { margin: 8px 0; line-height: 1.5; }
-.answer-list.checklist { list-style: none; padding-left: 0; }
-.tick { display: inline; font-weight: normal; margin: 0; cursor: pointer; }
-.tick input { width: 18px; height: 18px; margin: 0 8px 0 0; vertical-align: -3px; accent-color: var(--brand); }
+.tick { display: inline; font-weight: normal; margin: 0; }
+.tick input { display: none; width: 18px; height: 18px; margin: 0 8px 0 0; vertical-align: -3px; accent-color: var(--brand); }
+.checklist-on .tick { cursor: pointer; }
+.checklist-on .tick input { display: inline-block; }
+.checklist-on .answer-list.tickable { list-style: none; padding-left: 0; }
+.checklist-only { display: none; }
+.checklist-on .checklist-only { display: block; }
+.checklist-on .progress { display: inline-block; }
+.answer-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.answer-toolbar .answer-label { margin: 0; flex: 1; }
+.progress { font-size: 14px; font-weight: bold; color: var(--brand); background: var(--soft); padding: 4px 10px; border-radius: 12px; }
+button.toggle-checklist { margin: 0; padding: 8px 14px; font-size: 15px; background: white; color: var(--brand); border: 2px solid var(--brand); }
+button.toggle-checklist:hover { background: var(--soft); }
 .tick input:checked + span { text-decoration: line-through; color: var(--muted); }
 .where { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px; background: var(--soft); color: var(--brand); font-size: 13px; font-weight: bold; white-space: nowrap; }
 .examples-label { margin: 10px 0 6px; font-size: 14px; color: var(--muted); }
@@ -321,6 +331,7 @@ button.example.picked { background: var(--brand); color: white; }
   .hero-buttons { flex-direction: column; gap: 0; }
   button, .button { display: block; width: 100%; }
   button.example { display: inline-block; width: auto; }
+  button.toggle-checklist { display: inline-block; width: auto; }
 }
 """
 
@@ -451,16 +462,24 @@ RESULT_PAGE = """<!doctype html>
       <h1 class="answer-question">{{ prompt }}</h1>
       <p><strong>Files:</strong> {{ files|join(", ") }}</p>
     </header>
-    <p class="answer-label answer-label-dark">Answer</p>
+    {% set tickable = sections|selectattr("kind", "in", ["file", "plain"])|selectattr("bullets")|list %}
+    <div id="answer-area" class="{% if checklist and tickable %}checklist-on{% endif %}">
+    <div class="answer-toolbar">
+      <p class="answer-label answer-label-dark">Answer</p>
+      {% if tickable %}
+      <span class="checklist-only progress" id="progress" aria-live="polite"></span>
+      <button type="button" class="toggle-checklist" id="toggle">{% if checklist %}Show as a plain list{% else %}&#9745; Turn into a checklist{% endif %}</button>
+      {% endif %}
+    </div>
     {% for section in sections %}
     <div class="card answer-box answer-{{ section.kind }}">
       {% if section.title %}<h2 class="answer-title">{{ section.title }}</h2>{% endif %}
       {% for line in section.lines %}<p class="answer-line">{{ line }}</p>{% endfor %}
       {% if section.bullets %}
-      <ul class="answer-list{% if checklist and section.kind in ('file', 'plain') %} checklist{% endif %}">
+      <ul class="answer-list{% if section.kind in ('file', 'plain') %} tickable{% endif %}">
         {% for item in section.bullets %}
         <li>
-          {% if checklist and section.kind in ('file', 'plain') %}<label class="tick"><input type="checkbox"> <span>{{ item.text }}</span></label>{% else %}<span>{{ item.text }}</span>{% endif %}
+          {% if section.kind in ('file', 'plain') %}<label class="tick"><input type="checkbox" aria-label="Done: {{ item.text }}"> <span>{{ item.text }}</span></label>{% else %}<span>{{ item.text }}</span>{% endif %}
           {% if item.where %}<span class="where">{{ item.where }}</span>{% endif %}
         </li>
         {% endfor %}
@@ -468,7 +487,8 @@ RESULT_PAGE = """<!doctype html>
       {% endif %}
     </div>
     {% endfor %}
-    {% if checklist and (sections|selectattr("kind", "equalto", "file")|list or sections|selectattr("kind", "equalto", "plain")|selectattr("bullets")|list) %}<p class="note">Tick items off as you finish them. The ticks are only on this page: they are not saved.</p>{% endif %}
+    {% if tickable %}<p class="note checklist-only">Tick items off as you finish them. The ticks are only on this page: they are not saved.</p>{% endif %}
+    </div>
     {% if sections|selectattr("kind", "equalto", "file")|list %}
     <div class="card limits check-box">
       <strong>Check it before you rely on it.</strong> Find each &ldquo;From your file&rdquo; line in your file, at the place shown in its tag. A &ldquo;Suggestion&rdquo; is advice, not something your file says.
@@ -480,6 +500,25 @@ RESULT_PAGE = """<!doctype html>
       <a class="button button-outline" href="/">Home</a>
     </div>
     <script>
+      // Lab 14B: turn the list into a checklist and count what is done. Nothing is sent or saved.
+      const area = document.getElementById("answer-area");
+      const toggle = document.getElementById("toggle");
+      const progress = document.getElementById("progress");
+      function updateProgress() {
+        if (!progress) { return; }
+        const boxes = area.querySelectorAll(".tick input");
+        const done = area.querySelectorAll(".tick input:checked").length;
+        progress.textContent = done + " of " + boxes.length + " done";
+      }
+      if (toggle) {
+        toggle.addEventListener("click", function () {
+          const on = area.classList.toggle("checklist-on");
+          toggle.innerHTML = on ? "Show as a plain list" : "&#9745; Turn into a checklist";
+          updateProgress();
+        });
+        area.addEventListener("change", updateProgress);
+        updateProgress();
+      }
       const copyButton = document.getElementById("copy");
       if (copyButton) {
         copyButton.addEventListener("click", function () {
